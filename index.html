@@ -1,0 +1,1848 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Detectives de Sonidos — Taller de Lectoescritura</title>
+
+  <!--
+  ═══════════════════════════════════════════════════════════════════
+  DETECTIVES DE SONIDOS
+  Recurso Educativo Digital para Dislexia — 3.º a 5.º Primaria
+
+  Estructura:
+    Pestaña 1 — Conciencia Fonológica
+    Pestaña 2 — Lectura Guiada (SpeechSynthesis API)
+    Pestaña 3 — Escritura Asistida
+    Pestaña 4 — Seguimiento y Cierre
+
+  Cómo usar:
+    Guardar como archivo .html y abrir en cualquier navegador moderno.
+    La síntesis de voz requiere conexión a internet en algunos navegadores.
+    No se necesitan librerías externas ni servidor.
+  ═══════════════════════════════════════════════════════════════════
+  -->
+
+  <style>
+    /* ─── VARIABLES GLOBALES ─────────────────────────────────────── */
+    :root {
+      --fondo-pagina:   #FDF6EC;   /* crema cálido — sin blanco puro */
+      --fondo-tarjeta:  #FFFAF3;
+      --fondo-header:   #F4E4C1;
+      --acento-primary: #C46B2D;   /* naranja terracota */
+      --acento-soft:    #F2C97E;   /* ámbar suave */
+      --acento-verde:   #4A9B6F;
+      --acento-azul:    #3A7DB4;
+      --acento-rosa:    #C45C8A;
+      --texto-oscuro:   #2B2115;
+      --texto-medio:    #4A3728;
+      --texto-suave:    #7A6555;
+      --borde:          #DCC9A8;
+      --radio:          16px;
+      --radio-lg:       24px;
+      --sombra:         0 4px 18px rgba(60,30,10,.10);
+      --sombra-hover:   0 8px 28px rgba(60,30,10,.18);
+      --fuente:         Verdana, Trebuchet MS, Arial, sans-serif;
+      --tam-base:       19px;
+      --tam-titulo:     26px;
+      --tam-sub:        21px;
+    }
+
+    /* ─── RESET BÁSICO ───────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--fuente);
+      font-size: var(--tam-base);
+      background: var(--fondo-pagina);
+      color: var(--texto-oscuro);
+      line-height: 1.75;
+      min-height: 100vh;
+    }
+
+    /* ─── ENCABEZADO ─────────────────────────────────────────────── */
+    header {
+      background: var(--fondo-header);
+      border-bottom: 3px solid var(--acento-soft);
+      padding: 20px 32px 16px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .header-icono {
+      font-size: 42px;
+      line-height: 1;
+    }
+    .header-texto h1 {
+      font-size: var(--tam-titulo);
+      font-weight: bold;
+      color: var(--acento-primary);
+      letter-spacing: -0.3px;
+    }
+    .header-texto p {
+      font-size: 16px;
+      color: var(--texto-medio);
+      margin-top: 2px;
+    }
+
+    /* ─── NAVEGACIÓN DE PESTAÑAS ─────────────────────────────────── */
+    .tabs-nav {
+      display: flex;
+      gap: 6px;
+      padding: 16px 32px 0;
+      background: var(--fondo-header);
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      font-family: var(--fuente);
+      font-size: 16px;
+      font-weight: bold;
+      padding: 10px 20px;
+      border: 2px solid var(--borde);
+      border-bottom: none;
+      border-radius: 12px 12px 0 0;
+      background: #EDE0CC;
+      color: var(--texto-medio);
+      cursor: pointer;
+      transition: background .2s, color .2s, transform .15s;
+      outline: none;
+    }
+    .tab-btn:hover {
+      background: var(--fondo-tarjeta);
+      color: var(--acento-primary);
+      transform: translateY(-2px);
+    }
+    .tab-btn.activa {
+      background: var(--fondo-pagina);
+      color: var(--acento-primary);
+      border-color: var(--acento-soft);
+      border-bottom: 2px solid var(--fondo-pagina);
+      position: relative;
+      z-index: 2;
+    }
+
+    /* ─── CONTENEDOR DE PESTAÑAS ─────────────────────────────────── */
+    .tabs-body {
+      border-top: 2px solid var(--acento-soft);
+      padding: 32px;
+      max-width: 860px;
+      margin: 0 auto;
+    }
+    .panel { display: none; }
+    .panel.activo { display: block; animation: fadeIn .3s ease; }
+    @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+
+    /* ─── TIPOGRAFÍA Y ESTILOS GENERALES ─────────────────────────── */
+    h2 {
+      font-size: var(--tam-sub);
+      color: var(--acento-primary);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    h3 {
+      font-size: 19px;
+      color: var(--texto-medio);
+      margin-bottom: 8px;
+    }
+    p { margin-bottom: 14px; color: var(--texto-medio); }
+    ul { padding-left: 24px; margin-bottom: 14px; }
+    ul li { margin-bottom: 8px; color: var(--texto-medio); }
+
+    /* ─── TARJETAS / CAJAS ───────────────────────────────────────── */
+    .caja {
+      background: var(--fondo-tarjeta);
+      border: 1.5px solid var(--borde);
+      border-radius: var(--radio-lg);
+      padding: 24px 28px;
+      margin-bottom: 24px;
+      box-shadow: var(--sombra);
+    }
+    .caja-verde  { border-left: 6px solid var(--acento-verde); }
+    .caja-azul   { border-left: 6px solid var(--acento-azul); }
+    .caja-naranja{ border-left: 6px solid var(--acento-primary); }
+    .caja-rosa   { border-left: 6px solid var(--acento-rosa); }
+
+    /* Nota para la auxiliar pedagógica */
+    .nota-auxiliar {
+      background: #FFF3CD;
+      border: 1.5px dashed #C89B3C;
+      border-radius: var(--radio);
+      padding: 14px 18px;
+      margin-top: 16px;
+      font-size: 16px;
+      color: #5C4A10;
+    }
+    .nota-auxiliar strong { color: #8B5E0A; }
+
+    /* ─── BOTONES ────────────────────────────────────────────────── */
+    .btn {
+      font-family: var(--fuente);
+      font-size: 18px;
+      font-weight: bold;
+      padding: 12px 24px;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: transform .15s, box-shadow .15s, background .2s;
+      outline: none;
+    }
+    .btn:hover  { transform: translateY(-2px); box-shadow: var(--sombra-hover); }
+    .btn:active { transform: scale(.97); }
+    .btn-primary {
+      background: var(--acento-primary);
+      color: #fff;
+    }
+    .btn-verde {
+      background: var(--acento-verde);
+      color: #fff;
+    }
+    .btn-azul {
+      background: var(--acento-azul);
+      color: #fff;
+    }
+    .btn-soft {
+      background: var(--acento-soft);
+      color: var(--texto-oscuro);
+    }
+    .btn-sm {
+      font-size: 15px;
+      padding: 8px 16px;
+    }
+    .btn-full { width: 100%; }
+
+    /* ─── PESTAÑA 1 — CONCIENCIA FONOLÓGICA ─────────────────────── */
+
+    /* Cuadrícula de tarjetas de letras */
+    .letras-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin: 18px 0;
+    }
+    .letra-card {
+      width: 90px;
+      height: 90px;
+      border-radius: 18px;
+      border: 3px solid var(--borde);
+      background: var(--fondo-tarjeta);
+      font-size: 42px;
+      font-weight: bold;
+      color: var(--acento-azul);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: all .2s;
+      position: relative;
+      box-shadow: var(--sombra);
+      user-select: none;
+    }
+    .letra-card:hover {
+      background: #EEF5FF;
+      border-color: var(--acento-azul);
+      transform: scale(1.07);
+    }
+    .letra-card.seleccionada {
+      background: var(--acento-azul);
+      color: #fff;
+      border-color: #2258A0;
+      transform: scale(1.12);
+    }
+    .letra-card .mini-sub {
+      font-size: 11px;
+      font-weight: normal;
+      color: var(--texto-suave);
+      margin-top: 4px;
+    }
+    .letra-card.seleccionada .mini-sub { color: #CFE3FF; }
+
+    /* Par confusión visual */
+    .par-confusion {
+      display: flex;
+      gap: 24px;
+      align-items: center;
+      justify-content: center;
+      margin: 20px 0;
+      flex-wrap: wrap;
+    }
+    .par-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .par-letra {
+      width: 110px;
+      height: 110px;
+      border-radius: 20px;
+      font-size: 64px;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all .2s;
+      box-shadow: var(--sombra);
+      border: 3px solid transparent;
+    }
+    .par-letra:hover { transform: scale(1.08); box-shadow: var(--sombra-hover); }
+    .par-letra.b-color { background: #D9ECF8; color: #1A5E8A; border-color: #8BBDDC; }
+    .par-letra.d-color { background: #D9F0E6; color: #1A6B45; border-color: #7CCCA0; }
+    .par-letra.p-color { background: #FDE8D8; color: #A33C10; border-color: #F0A070; }
+    .par-letra.q-color { background: #F4E0F8; color: #7A1D9B; border-color: #C078D8; }
+    .par-etiqueta {
+      font-size: 15px;
+      font-weight: bold;
+      color: var(--texto-medio);
+      text-align: center;
+      max-width: 110px;
+    }
+
+    /* Juego de clasificar */
+    .clasif-zonas {
+      display: flex;
+      gap: 16px;
+      margin: 16px 0;
+      flex-wrap: wrap;
+    }
+    .zona-drop {
+      flex: 1;
+      min-width: 140px;
+      min-height: 120px;
+      border: 3px dashed var(--borde);
+      border-radius: var(--radio-lg);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      background: #FBF5EB;
+      transition: background .2s, border-color .2s;
+    }
+    .zona-drop.highlight { background: #EEF6FF; border-color: var(--acento-azul); }
+    .zona-titulo {
+      font-size: 28px;
+      font-weight: bold;
+    }
+    .palabras-origen {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 16px 0;
+    }
+    .palabra-chip {
+      background: var(--acento-soft);
+      color: var(--texto-oscuro);
+      font-size: 19px;
+      font-weight: bold;
+      padding: 8px 18px;
+      border-radius: 30px;
+      cursor: grab;
+      border: 2px solid #D4A950;
+      transition: all .2s;
+      user-select: none;
+    }
+    .palabra-chip:hover { transform: scale(1.06); box-shadow: var(--sombra-hover); }
+    .palabra-chip.usada { opacity: .35; pointer-events: none; }
+    .chip-en-zona {
+      background: #D5EED7;
+      color: #1A5A28;
+      font-size: 17px;
+      font-weight: bold;
+      padding: 6px 14px;
+      border-radius: 20px;
+      border: 1.5px solid #7CC880;
+    }
+
+    /* Resultado del juego */
+    .resultado-box {
+      border-radius: var(--radio);
+      padding: 16px 20px;
+      font-size: 19px;
+      font-weight: bold;
+      text-align: center;
+      margin-top: 16px;
+      display: none;
+    }
+    .resultado-correcto { background: #D4EDDA; color: #155724; border: 2px solid #7FCC88; display: block; }
+    .resultado-error    { background: #FFF3CD; color: #856404; border: 2px solid #FFCC55; display: block; }
+
+    /* ─── PESTAÑA 2 — LECTURA GUIADA ─────────────────────────────── */
+    .textos-ejemplo {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .chip-texto {
+      background: #E8F0FA;
+      color: #1A4A80;
+      font-size: 16px;
+      padding: 8px 16px;
+      border-radius: 20px;
+      border: 2px solid #8AAEDC;
+      cursor: pointer;
+      font-weight: bold;
+      transition: all .2s;
+    }
+    .chip-texto:hover, .chip-texto.activo-chip {
+      background: var(--acento-azul);
+      color: #fff;
+      border-color: #2258A0;
+    }
+    .area-texto {
+      width: 100%;
+      min-height: 120px;
+      font-family: var(--fuente);
+      font-size: 20px;
+      color: var(--texto-oscuro);
+      background: var(--fondo-tarjeta);
+      border: 2px solid var(--borde);
+      border-radius: var(--radio);
+      padding: 16px;
+      resize: vertical;
+      line-height: 1.8;
+      outline: none;
+      transition: border-color .2s;
+    }
+    .area-texto:focus { border-color: var(--acento-azul); }
+
+    /* Controles de voz */
+    .controles-voz {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin: 16px 0;
+      align-items: center;
+    }
+    .control-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 15px;
+      color: var(--texto-medio);
+    }
+    .control-item label { font-weight: bold; }
+    .control-item select,
+    .control-item input[type=range] {
+      font-family: var(--fuente);
+      font-size: 15px;
+      padding: 6px 10px;
+      border: 1.5px solid var(--borde);
+      border-radius: 8px;
+      background: var(--fondo-tarjeta);
+      outline: none;
+      color: var(--texto-oscuro);
+    }
+
+    /* Palabra resaltada durante lectura */
+    .palabra-leyendo {
+      background: #FFE082;
+      border-radius: 4px;
+      padding: 0 2px;
+    }
+
+    /* Barra de estado de voz */
+    .estado-voz {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: bold;
+      margin-top: 12px;
+      transition: all .3s;
+    }
+    .estado-voz.leyendo   { background: #D4EDDA; color: #155724; }
+    .estado-voz.pausado   { background: #FFF3CD; color: #856404; }
+    .estado-voz.detenido  { background: #F8F9FA; color: var(--texto-suave); border: 1.5px solid var(--borde); }
+    .indicador-pulso {
+      width: 12px; height: 12px;
+      border-radius: 50%;
+      background: currentColor;
+      animation: pulso 1s ease-in-out infinite;
+    }
+    .estado-voz:not(.leyendo) .indicador-pulso { animation: none; opacity: .5; }
+    @keyframes pulso { 0%,100%{transform:scale(1);opacity:1} 50%{transform:scale(1.4);opacity:.6} }
+
+    /* ─── PESTAÑA 3 — ESCRITURA ASISTIDA ─────────────────────────── */
+    .ejercicio-display {
+      background: #FFF8EC;
+      border: 2px solid var(--acento-soft);
+      border-radius: var(--radio-lg);
+      padding: 20px 24px;
+      margin: 16px 0;
+      font-size: 22px;
+      font-weight: bold;
+      color: var(--texto-oscuro);
+      min-height: 80px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .hueco {
+      display: inline-block;
+      min-width: 60px;
+      height: 40px;
+      border-bottom: 3px solid var(--acento-primary);
+      text-align: center;
+      margin: 0 4px;
+      vertical-align: middle;
+    }
+    .input-hueco {
+      font-family: var(--fuente);
+      font-size: 22px;
+      font-weight: bold;
+      width: 64px;
+      height: 44px;
+      text-align: center;
+      border: 2px solid var(--borde);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--texto-oscuro);
+      outline: none;
+      transition: border-color .2s;
+    }
+    .input-hueco:focus { border-color: var(--acento-primary); background: #FFF0E0; }
+    .input-hueco.correcto { background: #D4EDDA; border-color: #5CB85C; color: #155724; }
+    .input-hueco.incorrecto { background: #F8D7DA; border-color: #DC3545; color: #721C24; }
+
+    /* Tipos de ejercicio */
+    .tipos-ejercicio {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .tipo-btn {
+      font-family: var(--fuente);
+      font-size: 16px;
+      padding: 8px 18px;
+      border: 2px solid var(--borde);
+      border-radius: 20px;
+      background: var(--fondo-tarjeta);
+      color: var(--texto-medio);
+      cursor: pointer;
+      font-weight: bold;
+      transition: all .2s;
+    }
+    .tipo-btn:hover, .tipo-btn.tipo-activo {
+      background: var(--acento-primary);
+      color: #fff;
+      border-color: #A05020;
+    }
+
+    /* Área de escritura libre */
+    .area-escritura {
+      width: 100%;
+      min-height: 140px;
+      font-family: var(--fuente);
+      font-size: 20px;
+      color: var(--texto-oscuro);
+      background: var(--fondo-tarjeta);
+      border: 2px solid var(--borde);
+      border-radius: var(--radio);
+      padding: 16px;
+      resize: vertical;
+      line-height: 2;
+      outline: none;
+      transition: border-color .2s;
+    }
+    .area-escritura:focus { border-color: var(--acento-primary); }
+
+    /* Contador de palabras */
+    .contador-palabras {
+      font-size: 15px;
+      color: var(--texto-suave);
+      text-align: right;
+      margin-top: 6px;
+    }
+
+    /* Retroalimentación */
+    .retro-box {
+      border-radius: var(--radio);
+      padding: 14px 18px;
+      font-size: 18px;
+      margin-top: 14px;
+      display: none;
+    }
+    .retro-bien  { background: #D4EDDA; color: #155724; border: 2px solid #7FCC88; display: block; }
+    .retro-pista { background: #D1ECF1; color: #0C5460; border: 2px solid #7ACEDE; display: block; }
+
+    /* ─── PESTAÑA 4 — SEGUIMIENTO Y CIERRE ───────────────────────── */
+    .emoji-escala {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin: 20px 0;
+    }
+    .emoji-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      padding: 14px 18px;
+      border-radius: 18px;
+      border: 3px solid transparent;
+      background: var(--fondo-tarjeta);
+      transition: all .2s;
+      box-shadow: var(--sombra);
+    }
+    .emoji-btn:hover {
+      transform: scale(1.1);
+      box-shadow: var(--sombra-hover);
+    }
+    .emoji-btn.elegido {
+      border-color: var(--acento-primary);
+      background: #FFF0E0;
+      transform: scale(1.12);
+    }
+    .emoji-btn .emoji-grande { font-size: 44px; line-height: 1; }
+    .emoji-btn .emoji-label  { font-size: 14px; font-weight: bold; color: var(--texto-medio); text-align: center; max-width: 80px; }
+
+    /* Tabla de registro */
+    .tabla-registro {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 17px;
+      margin-top: 16px;
+    }
+    .tabla-registro th {
+      background: var(--fondo-header);
+      color: var(--texto-medio);
+      padding: 10px 14px;
+      text-align: left;
+      font-size: 15px;
+      border-bottom: 2px solid var(--borde);
+    }
+    .tabla-registro td {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--borde);
+      color: var(--texto-oscuro);
+    }
+    .tabla-registro tr:last-child td { border-bottom: none; }
+    .tabla-registro tr:hover td { background: #FBF5EB; }
+
+    /* Barra de progreso visual */
+    .barra-progreso-wrap {
+      background: var(--borde);
+      border-radius: 20px;
+      height: 18px;
+      overflow: hidden;
+      margin: 8px 0;
+    }
+    .barra-progreso-fill {
+      height: 100%;
+      border-radius: 20px;
+      background: linear-gradient(90deg, var(--acento-verde), #7DC86E);
+      transition: width .5s ease;
+    }
+
+    /* Resumen final */
+    .resumen-final {
+      background: #F0FFF4;
+      border: 2px solid #7CC880;
+      border-radius: var(--radio-lg);
+      padding: 24px 28px;
+      text-align: center;
+      display: none;
+      margin-top: 20px;
+    }
+    .resumen-final.visible { display: block; animation: fadeIn .4s ease; }
+    .resumen-final .trofeo { font-size: 56px; }
+    .resumen-final h3 { font-size: 22px; color: var(--acento-verde); margin: 10px 0 8px; }
+    .resumen-final p { color: #1A5228; font-size: 18px; }
+
+    /* ─── UTILIDADES ─────────────────────────────────────────────── */
+    .separador { height: 1px; background: var(--borde); margin: 20px 0; }
+    .fila-btns { display: flex; flex-wrap: wrap; gap: 12px; }
+    .badge {
+      display: inline-block;
+      padding: 3px 12px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: bold;
+    }
+    .badge-verde { background: #D4EDDA; color: #155724; }
+    .badge-azul  { background: #D1ECF1; color: #0C5460; }
+    .badge-ia    { background: #E8D5F8; color: #4A0080; }
+
+    /* Accesibilidad: foco visible */
+    button:focus-visible, select:focus-visible, textarea:focus-visible, input:focus-visible {
+      outline: 3px solid var(--acento-primary);
+      outline-offset: 2px;
+    }
+
+    /* Responsive */
+    @media (max-width: 600px) {
+      .tabs-body { padding: 20px 14px; }
+      header { padding: 16px 14px; }
+      .tabs-nav { padding: 12px 14px 0; gap: 4px; }
+      .tab-btn { font-size: 14px; padding: 8px 12px; }
+      .par-confusion { gap: 12px; }
+      .par-letra { width: 80px; height: 80px; font-size: 46px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════
+     ENCABEZADO
+════════════════════════════════════════════════════════ -->
+<header>
+  <div class="header-icono" aria-hidden="true">🔍</div>
+  <div class="header-texto">
+    <h1>Detectives de Sonidos</h1>
+    <p>Taller de lectoescritura · 3.º a 5.º de Primaria</p>
+  </div>
+</header>
+
+<!-- ═══════════════════════════════════════════════════════
+     PESTAÑAS DE NAVEGACIÓN
+════════════════════════════════════════════════════════ -->
+<nav class="tabs-nav" aria-label="Secciones del taller">
+  <button class="tab-btn activa" onclick="mostrarPanel('p1', this)" aria-controls="p1">
+    🎵 Fonología
+  </button>
+  <button class="tab-btn" onclick="mostrarPanel('p2', this)" aria-controls="p2">
+    🔊 Lectura
+  </button>
+  <button class="tab-btn" onclick="mostrarPanel('p3', this)" aria-controls="p3">
+    ✏️ Escritura
+  </button>
+  <button class="tab-btn" onclick="mostrarPanel('p4', this)" aria-controls="p4">
+    ⭐ Mi avance
+  </button>
+
+  <button class="tab-btn" onclick="mostrarPanel('p5', this)" aria-controls="p5">
+    🔤 Ordenar Letras
+  </button>
+  <button class="tab-btn" onclick="mostrarPanel('p6', this)" aria-controls="p6">
+    📺 Video
+  </button>
+
+</nav>
+
+<!-- ═══════════════════════════════════════════════════════
+     CUERPO PRINCIPAL
+════════════════════════════════════════════════════════ -->
+
+<div style="text-align:center;margin:15px 0;">
+  <a href="https://gemini.google.com/share/152aee7364de" target="_blank"
+     style="display:inline-block;padding:12px 20px;background:#C46B2D;color:white;
+     text-decoration:none;border-radius:10px;font-weight:bold;">
+     📚 Abrir Libro Digital
+  </a>
+</div>
+
+<main class="tabs-body">
+
+  <!-- ──────────────────────────────────────────────────
+       PESTAÑA 1 — CONCIENCIA FONOLÓGICA
+  ────────────────────────────────────────────────────── -->
+  <section id="p1" class="panel activo" aria-label="Conciencia Fonológica">
+
+    <h2>🎵 Conciencia Fonológica</h2>
+    <p>¡Hoy entrenamos el oído de detective! Vamos a reconocer sonidos y letras que se parecen pero son distintas.</p>
+
+    <!-- ACTIVIDAD 1 — Letras traviesas -->
+    <div class="caja caja-azul">
+      <h3>🕵️ Actividad 1: Las letras traviesas</h3>
+      <p>Estas letras se confunden mucho. <strong>Toca cada una</strong> para escuchar cómo suena. ¡Ponle atención!</p>
+
+      <div class="par-confusion" id="par-letras" role="group" aria-label="Letras que se confunden">
+        <div class="par-item">
+          <div class="par-letra b-color" role="button" tabindex="0"
+               aria-label="Letra B, haz clic para escuchar"
+               onclick="pronunciarLetra('b','La letra B suena: bbb. Como en: boca, barco, bebé')"
+               onkeydown="if(event.key==='Enter')pronunciarLetra('b','La letra B suena: bbb. Como en: boca, barco, bebé')">
+            b
+          </div>
+          <div class="par-etiqueta">La <strong>b</strong> de barco<br><span style="font-size:13px">barriga hacia adelante</span></div>
+        </div>
+        <div class="par-item">
+          <div class="par-letra d-color" role="button" tabindex="0"
+               aria-label="Letra D, haz clic para escuchar"
+               onclick="pronunciarLetra('d','La letra D suena: ddd. Como en: dedo, dado, disco')"
+               onkeydown="if(event.key==='Enter')pronunciarLetra('d','La letra D suena: ddd. Como en: dedo, dado, disco')">
+            d
+          </div>
+          <div class="par-etiqueta">La <strong>d</strong> de dedo<br><span style="font-size:13px">barriga hacia la derecha</span></div>
+        </div>
+        <div class="par-item">
+          <div class="par-letra p-color" role="button" tabindex="0"
+               aria-label="Letra P, haz clic para escuchar"
+               onclick="pronunciarLetra('p','La letra P suena: ppp. Como en: pato, pelo, pluma')"
+               onkeydown="if(event.key==='Enter')pronunciarLetra('p','La letra P suena: ppp. Como en: pato, pelo, pluma')">
+            p
+          </div>
+          <div class="par-etiqueta">La <strong>p</strong> de pato<br><span style="font-size:13px">rabito hacia abajo</span></div>
+        </div>
+        <div class="par-item">
+          <div class="par-letra q-color" role="button" tabindex="0"
+               aria-label="Letra Q, haz clic para escuchar"
+               onclick="pronunciarLetra('q','La letra Q suena: kkk. Como en: queso, quilo, quema')"
+               onkeydown="if(event.key==='Enter')pronunciarLetra('q','La letra Q suena: kkk. Como en: queso, quilo, quema')">
+            q
+          </div>
+          <div class="par-etiqueta">La <strong>q</strong> de queso<br><span style="font-size:13px">rabito a la izquierda</span></div>
+        </div>
+      </div>
+
+      <div id="feedback-letra" style="font-size:18px; font-weight:bold; color:var(--acento-azul); min-height:28px; text-align:center; margin-top:8px;" aria-live="polite"></div>
+
+      <div class="nota-auxiliar">
+        <strong>📋 Auxiliar:</strong> Pide al estudiante que imite el gesto con el puño:
+        la letra <strong>b</strong> = pulgar apuntando a la derecha (☝ girado),
+        la <strong>d</strong> = dedo señalando a la derecha. Repita el gesto mientras toca la pantalla.
+        Si hay confusión, usa un espejo para que el niño vea su propia mano.
+      </div>
+    </div>
+
+    <!-- ACTIVIDAD 2 — Clasifica las palabras -->
+    <div class="caja caja-verde">
+      <h3>🗂️ Actividad 2: ¿Con B o con D?</h3>
+      <p>Toca cada palabra y <strong>arrástrala</strong> (o toca la zona correcta) para clasificarla. ¡Puedes escucharlas primero!</p>
+
+      <div class="palabras-origen" id="palabras-origen" role="group" aria-label="Palabras para clasificar">
+        <!-- Las palabras se generan con JS -->
+      </div>
+
+      <div class="clasif-zonas">
+        <div class="zona-drop" id="zona-b" role="region" aria-label="Zona letra B"
+             ondragover="event.preventDefault();this.classList.add('highlight')"
+             ondragleave="this.classList.remove('highlight')"
+             ondrop="soltarPalabra(event,'b')">
+          <span class="zona-titulo" style="color:#1A5E8A;">B</span>
+          <span style="font-size:14px; color:var(--texto-suave);">Palabras con B</span>
+          <div id="drop-b" style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;"></div>
+        </div>
+        <div class="zona-drop" id="zona-d" role="region" aria-label="Zona letra D"
+             ondragover="event.preventDefault();this.classList.add('highlight')"
+             ondragleave="this.classList.remove('highlight')"
+             ondrop="soltarPalabra(event,'d')">
+          <span class="zona-titulo" style="color:#1A6B45;">D</span>
+          <span style="font-size:14px; color:var(--texto-suave);">Palabras con D</span>
+          <div id="drop-d" style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;"></div>
+        </div>
+      </div>
+
+      <div class="fila-btns">
+        <button class="btn btn-verde btn-sm" onclick="verificarClasificacion()">✅ Verificar</button>
+        <button class="btn btn-soft btn-sm" onclick="reiniciarClasificacion()">🔄 Reiniciar</button>
+        <button class="btn btn-azul btn-sm" onclick="leerPalabrasOrigen()">🔊 Escuchar todas</button>
+      </div>
+      <div id="resultado-clasif" class="resultado-box" role="alert" aria-live="polite"></div>
+
+      <div class="nota-auxiliar">
+        <strong>📋 Auxiliar:</strong> Si el niño no puede arrastrar, permítele decir "esta va con B" o señalar con el dedo.
+        Tú coloca la palabra en la zona. El proceso oral es igual de válido.
+        Refuerza positivamente cada acierto: <em>"¡Muy bien, tu oído de detective está trabajando!"</em>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ──────────────────────────────────────────────────
+       PESTAÑA 2 — LECTURA GUIADA
+  ────────────────────────────────────────────────────── -->
+  <section id="p2" class="panel" aria-label="Lectura Guiada con voz">
+
+    <h2>🔊 Lectura Guiada</h2>
+    <p>Escucha las palabras mientras las ves escritas. Así tu cerebro conecta el sonido con la letra. <strong>¡Tú no tienes que leer solo desde el primer momento!</strong></p>
+
+    <!-- Textos de ejemplo -->
+    <div class="caja caja-azul">
+      <h3>📖 Elige un texto o escribe el tuyo</h3>
+
+      <div class="textos-ejemplo" role="group" aria-label="Textos de ejemplo">
+        <button class="chip-texto" onclick="cargarTexto(0, this)">🐶 El perro</button>
+        <button class="chip-texto" onclick="cargarTexto(1, this)">🌦️ La lluvia</button>
+        <button class="chip-texto" onclick="cargarTexto(2, this)">🦁 La selva</button>
+        <button class="chip-texto" onclick="cargarTexto(3, this)">🌻 El jardín</button>
+        <button class="chip-texto" onclick="cargarTexto(4, this)">✏️ Propio</button>
+      </div>
+
+      <textarea id="texto-leer"
+        class="area-texto"
+        rows="5"
+        placeholder="Escribe aquí el texto que quieres escuchar..."
+        aria-label="Texto para leer en voz alta"
+        oninput="limpiarResaltado()">El perro Bodoque vive en una casa bonita. Cada día sale a dar un paseo por el barrio. Le gusta oler las flores y ver los pájaros. Bodoque es amigo de todos los niños.</textarea>
+
+      <div class="controles-voz">
+        <div class="control-item">
+          <label for="velocidad-voz">⏱️ Velocidad</label>
+          <input type="range" id="velocidad-voz" min="0.5" max="1.5" step="0.1" value="0.85"
+                 aria-label="Velocidad de lectura"
+                 oninput="document.getElementById('val-vel').textContent=this.value+'×'">
+          <span id="val-vel" style="font-size:14px;color:var(--texto-suave)">0.85×</span>
+        </div>
+        <div class="control-item">
+          <label for="tono-voz">🎵 Tono</label>
+          <input type="range" id="tono-voz" min="0.8" max="1.4" step="0.1" value="1.1"
+                 aria-label="Tono de voz"
+                 oninput="document.getElementById('val-tono').textContent=this.value">
+          <span id="val-tono" style="font-size:14px;color:var(--texto-suave)">1.1</span>
+        </div>
+      </div>
+
+      <div class="fila-btns">
+        <button class="btn btn-azul" id="btn-leer" onclick="iniciarLectura()">▶️ Leer en voz alta</button>
+        <button class="btn btn-soft" id="btn-pausar" onclick="pausarLectura()" style="display:none">⏸️ Pausar</button>
+        <button class="btn" id="btn-detener" onclick="detenerLectura()"
+                style="background:#E8D5D5;color:#7A1A1A;display:none">⏹️ Detener</button>
+        <button class="btn btn-soft btn-sm" onclick="leerPalabrasueltas()">🔤 Leer palabra a palabra</button>
+      </div>
+
+      <div id="estado-voz" class="estado-voz detenido">
+        <div class="indicador-pulso" aria-hidden="true"></div>
+        <span id="texto-estado">Listo para leer</span>
+      </div>
+
+      <div id="texto-resaltado" style="display:none; font-size:20px; line-height:2; margin-top:16px;
+           background:#FFF8EC; border:2px solid var(--acento-soft); border-radius:var(--radio); padding:16px;"
+           aria-live="polite" aria-label="Texto siendo leído">
+      </div>
+
+      <div class="nota-auxiliar">
+        <strong>📋 Auxiliar — Integración IA:</strong> Este módulo usa la <strong>API SpeechSynthesis</strong> del navegador
+        (funciona en Chrome, Edge y Safari). Si el navegador no la tiene, usa
+        <a href="https://www.naturalreaders.com" target="_blank" style="color:var(--acento-azul)">NaturalReader</a>
+        o el lector en voz alta de Microsoft Word.
+        <br>Anima al estudiante a seguir con el dedo cada palabra mientras la escucha.
+      </div>
+    </div>
+
+    <!-- Diccionario rápido de pronunciación -->
+    <div class="caja caja-naranja">
+      <h3>🔤 Pronuncia letras sueltas</h3>
+      <p>Toca cualquier letra para escuchar su sonido exacto:</p>
+      <div class="letras-grid" role="group" aria-label="Abecedario interactivo" id="abecedario">
+        <!-- Se genera con JS -->
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ──────────────────────────────────────────────────
+       PESTAÑA 3 — ESCRITURA ASISTIDA
+  ────────────────────────────────────────────────────── -->
+  <section id="p3" class="panel" aria-label="Escritura Asistida">
+
+    <h2>✏️ Escritura Asistida</h2>
+    <p>Aquí practicamos escribir poco a poco, sin apuro. Cada ejercicio tiene apoyo de sonido.</p>
+
+    <!-- Selector de tipo de ejercicio -->
+    <div class="caja caja-naranja">
+      <h3>🎯 Elige el tipo de ejercicio</h3>
+      <div class="tipos-ejercicio" role="group" aria-label="Tipos de ejercicio">
+        <button class="tipo-btn tipo-activo" id="tipo-completar"
+                onclick="cambiarTipo('completar', this)">✍️ Completar letra</button>
+        <button class="tipo-btn" id="tipo-ordenar"
+                onclick="cambiarTipo('ordenar', this)">🔀 Ordenar sílabas</button>
+        <button class="tipo-btn" id="tipo-libre"
+                onclick="cambiarTipo('libre', this)">📝 Escritura libre</button>
+      </div>
+
+      <!-- EJERCICIO: Completar letra faltante -->
+      <div id="ej-completar">
+        <p>Escucha la pista y escribe la letra que falta:</p>
+        <div class="fila-btns" style="margin-bottom:14px;">
+          <button class="btn btn-soft btn-sm" onclick="nuevoEjercicioCompletar()">🎲 Nuevo ejercicio</button>
+          <button class="btn btn-azul btn-sm" onclick="escucharEjercicioActual()">🔊 Escuchar pista</button>
+        </div>
+        <div id="display-completar" class="ejercicio-display" aria-live="polite">
+          <!-- Se llena con JS -->
+        </div>
+        <div class="fila-btns" style="margin-top:14px;">
+          <button class="btn btn-verde" onclick="verificarCompletado()">✅ Verificar</button>
+          <button class="btn btn-soft btn-sm" onclick="mostrarPistaCompletado()">💡 Ver pista</button>
+        </div>
+        <div id="retro-completar" class="retro-box" role="alert" aria-live="polite"></div>
+        <div class="nota-auxiliar">
+          <strong>📋 Auxiliar:</strong> Si el niño duda, di: <em>"Escucha el sonido de la palabra completa y luego piensa:
+          ¿esa letra tiene la barriga para acá o para allá?"</em>
+          Permite que use los gestos de mano aprendidos en la pestaña 1.
+        </div>
+      </div>
+
+      <!-- EJERCICIO: Ordenar sílabas -->
+      <div id="ej-ordenar" style="display:none">
+        <p>Toca las sílabas en el orden correcto para formar la palabra:</p>
+        <div class="fila-btns" style="margin-bottom:14px;">
+          <button class="btn btn-soft btn-sm" onclick="nuevoEjercicioOrdenar()">🎲 Nueva palabra</button>
+          <button class="btn btn-azul btn-sm" onclick="escucharPalabraOrden()">🔊 Escuchar palabra</button>
+        </div>
+        <div id="silabas-mezcla" class="palabras-origen" role="group" aria-label="Sílabas para ordenar">
+          <!-- JS llena este contenido -->
+        </div>
+        <p style="font-size:15px;color:var(--texto-suave);">Tu respuesta:</p>
+        <div id="silabas-respuesta" class="ejercicio-display" style="min-height:60px; cursor:pointer;" aria-live="polite">
+          <span style="color:var(--texto-suave); font-size:18px; font-weight:normal;" id="placeholder-orden">Toca las sílabas de arriba...</span>
+        </div>
+        <div class="fila-btns" style="margin-top:14px;">
+          <button class="btn btn-verde" onclick="verificarOrden()">✅ Verificar</button>
+          <button class="btn btn-soft btn-sm" onclick="limpiarOrden()">🗑️ Borrar</button>
+        </div>
+        <div id="retro-ordenar" class="retro-box" role="alert" aria-live="polite"></div>
+        <div class="nota-auxiliar">
+          <strong>📋 Auxiliar:</strong> Si el estudiante se confunde con el orden, di la palabra en voz alta
+          separando las sílabas con palmadas: <em>"BA — RCO"</em>. Cada palmada = una sílaba.
+          También puedes escribir las sílabas en tarjetas físicas para que las manipule.
+        </div>
+      </div>
+
+      <!-- EJERCICIO: Escritura libre -->
+      <div id="ej-libre" style="display:none">
+        <p>Escribe lo que quieras. No importa si hay errores. ¡Lo importante es intentarlo!</p>
+        <div class="fila-btns" style="margin-bottom:12px;">
+          <button class="btn btn-azul btn-sm" onclick="leerTextoEscrito()">🔊 Escuchar lo que escribí</button>
+          <button class="btn btn-soft btn-sm" onclick="limpiarEscrituraLibre()">🗑️ Borrar todo</button>
+        </div>
+        <textarea id="texto-libre"
+          class="area-escritura"
+          placeholder="Empieza a escribir aquí... puede ser una historia, una palabra o lo que sientas."
+          aria-label="Área de escritura libre"
+          oninput="actualizarContador()"></textarea>
+        <p class="contador-palabras" aria-live="polite">Palabras: <span id="cont-palabras">0</span></p>
+
+        <div style="margin-top:16px;">
+          <p style="font-size:16px; font-weight:bold; color:var(--acento-primary);">💡 Ideas para escribir:</p>
+          <div id="ideas-escritura" class="palabras-origen">
+            <!-- JS genera tarjetas con ideas -->
+          </div>
+        </div>
+
+        <div class="nota-auxiliar">
+          <strong>📋 Auxiliar — Asistente de escritura:</strong>
+          Si el niño quiere pero no puede escribir con teclado, activa el
+          <strong>dictado por voz</strong> del dispositivo (micrófono en el teclado virtual) o usa
+          <a href="https://dictation.io" target="_blank" style="color:var(--acento-azul)">Dictation.io</a>.
+          Su voz se convierte en texto automáticamente. ¡El esfuerzo fonológico es igual de válido!
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ──────────────────────────────────────────────────
+       PESTAÑA 4 — SEGUIMIENTO Y CIERRE
+  ────────────────────────────────────────────────────── -->
+  <section id="p4" class="panel" aria-label="Seguimiento y Cierre">
+
+    <h2>⭐ Mi avance hoy</h2>
+    <p>¡No hay calificaciones aquí! Solo queremos saber cómo te sentiste para ayudarte mejor la próxima vez.</p>
+
+    <!-- Autoevaluación del estudiante -->
+    <div class="caja caja-verde">
+      <h3>😊 ¿Cómo me sentí hoy?</h3>
+      <p>Toca la carita que mejor describe cómo te fue:</p>
+
+      <div class="emoji-escala" id="escala-sentimiento" role="group" aria-label="Selecciona cómo te sentiste">
+        <button class="emoji-btn" onclick="seleccionarEmoji(this,'sent',1)"
+                aria-label="Muy difícil" data-val="1">
+          <span class="emoji-grande">😣</span>
+          <span class="emoji-label">Muy difícil</span>
+        </button>
+        <button class="emoji-btn" onclick="seleccionarEmoji(this,'sent',2)"
+                aria-label="Algo difícil" data-val="2">
+          <span class="emoji-grande">😕</span>
+          <span class="emoji-label">Algo difícil</span>
+        </button>
+        <button class="emoji-btn" onclick="seleccionarEmoji(this,'sent',3)"
+                aria-label="Más o menos" data-val="3">
+          <span class="emoji-grande">😐</span>
+          <span class="emoji-label">Más o menos</span>
+        </button>
+        <button class="emoji-btn" onclick="seleccionarEmoji(this,'sent',4)"
+                aria-label="Bien" data-val="4">
+          <span class="emoji-grande">😊</span>
+          <span class="emoji-label">¡Bien!</span>
+        </button>
+        <button class="emoji-btn" onclick="seleccionarEmoji(this,'sent',5)"
+                aria-label="Genial" data-val="5">
+          <span class="emoji-grande">🤩</span>
+          <span class="emoji-label">¡Genial!</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Confianza por actividad -->
+    <div class="caja caja-azul">
+      <h3>🎯 ¿Qué tan seguro me siento?</h3>
+      <p>Para cada actividad de hoy, toca cómo te sentiste:</p>
+
+      <div id="confianza-actividades">
+        <!-- JS genera las filas de confianza -->
+      </div>
+    </div>
+
+    <!-- Registro del auxiliar pedagógico -->
+    <div class="caja caja-naranja">
+      <h3>📋 Registro de la auxiliar pedagógica</h3>
+      <p>Marca los logros observados durante la sesión:</p>
+
+      <table class="tabla-registro" id="tabla-logros">
+        <thead>
+          <tr>
+            <th>Habilidad observada</th>
+            <th>Nivel</th>
+            <th>Progreso</th>
+          </tr>
+        </thead>
+        <tbody id="tbody-logros">
+          <!-- JS llena la tabla -->
+        </tbody>
+      </table>
+
+      <div class="nota-auxiliar" style="margin-top:16px;">
+        <strong>📋 Auxiliar — Síntesis IA:</strong> Con los datos de esta tabla, puedes pedirle a
+        un chatbot educativo (como <strong>ChatGPT</strong> o <strong>Claude</strong>):
+        <br><em>"El estudiante logró distinguir b/d con apoyo, pero tuvo dificultades ordenando sílabas.
+        Sugiere 2 actividades de refuerzo para dislexia fonológica."</em>
+        <br>Obtendrás recomendaciones personalizadas en segundos.
+      </div>
+
+      <button class="btn btn-verde btn-full" onclick="generarResumen()" style="margin-top:16px;">
+        🏆 Ver resumen de la sesión
+      </button>
+    </div>
+
+    <!-- Resumen final -->
+    <div id="resumen-final" class="resumen-final" role="alert" aria-live="polite">
+      <div class="trofeo">🏆</div>
+      <h3 id="resumen-titulo">¡Sesión completada!</h3>
+      <p id="resumen-texto">Hoy trabajaste muy bien. Tu cerebro detective está creciendo.</p>
+      <div style="margin-top:16px;" id="resumen-detalles"></div>
+    </div>
+
+  </section>
+
+  <section id="p5" class="panel" aria-label="Ordenar Letras">
+    <h2>🔤 Juego de Ordenar Letras</h2>
+    <p>Completa la actividad interactiva directamente desde esta aplicación.</p>
+    <div class="caja caja-azul">
+      <iframe allow="fullscreen; autoplay; allow-top-navigation-by-user-activation"
+        allowfullscreen
+        width="100%"
+        height="700"
+        frameborder="0"
+        src="https://es.educaplay.com/juego/29514300-ordena_las_letras_nivel_por_nivel.html">
+      </iframe>
+    </div>
+  </section>
+
+  <!-- ──────────────────────────────────────────────────
+       PESTAÑA 6 — VIDEO
+  ────────────────────────────────────────────────────── -->
+  <section id="p6" class="panel" aria-label="Video educativo">
+
+    <h2>📺 Video Educativo</h2>
+    <p>Mira el video de apoyo para esta sesión. ¡Puedes pausarlo cuando quieras y volver a verlo!</p>
+
+    <div class="caja caja-azul" style="text-align:center;">
+      <h3>🎬 Video de la sesión</h3>
+      <p>Toca el botón para ver el video en YouTube. ¡Recuerda volver aquí cuando termines!</p>
+      <a href="https://www.youtube.com/watch?v=t0Yf9nWDUK0"
+         target="_blank"
+         rel="noopener noreferrer"
+         class="btn btn-azul"
+         style="display:inline-block; font-size:22px; padding:18px 36px; border-radius:16px; text-decoration:none; margin: 16px 0;">
+        ▶️ Ver video en YouTube
+      </a>
+      <div class="nota-auxiliar" style="margin-top:18px; text-align:left;">
+        <strong>📋 Auxiliar:</strong> Al tocar el botón se abrirá YouTube en una nueva pestaña.
+        Acompaña al estudiante mientras ve el video y vuelvan juntos a esta página al terminar.
+      </div>
+    </div>
+
+  </section>
+</main>
+
+
+<!-- ═══════════════════════════════════════════════════════
+     JAVASCRIPT
+════════════════════════════════════════════════════════ -->
+<script>
+/* ────────────────────────────────────────────────────────
+   UTILIDADES GENERALES
+──────────────────────────────────────────────────────── */
+
+// Navegación de pestañas
+function mostrarPanel(id, boton) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('activo'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('activa'));
+  document.getElementById(id).classList.add('activo');
+  boton.classList.add('activa');
+  detenerLectura(); // detener voz al cambiar de pestaña
+}
+
+// Síntesis de voz (SpeechSynthesis API)
+function hablar(texto, vel, tono, cb) {
+  if (!window.speechSynthesis) {
+    alert('Tu navegador no tiene síntesis de voz. Prueba Chrome o Edge.');
+    return;
+  }
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(texto);
+  u.lang  = 'es-ES';
+  u.rate  = vel  || 0.85;
+  u.pitch = tono || 1.1;
+  if (cb) u.onend = cb;
+  window.speechSynthesis.speak(u);
+}
+
+/* ────────────────────────────────────────────────────────
+   PESTAÑA 1 — CONCIENCIA FONOLÓGICA
+──────────────────────────────────────────────────────── */
+
+// Pronunciar letra con feedback visual
+function pronunciarLetra(letra, frase) {
+  hablar(frase, 0.8, 1.2);
+  const fb = document.getElementById('feedback-letra');
+  fb.textContent = '🔊 ' + frase;
+  setTimeout(() => fb.textContent = '', 4000);
+}
+
+// Datos de clasificación b/d
+const datosPalabras = [
+  { w:'barco',  c:'b' }, { w:'dedo',   c:'d' },
+  { w:'boca',   c:'b' }, { w:'dado',   c:'d' },
+  { w:'bebé',   c:'b' }, { w:'disco',  c:'d' },
+  { w:'barril', c:'b' }, { w:'dama',   c:'d' },
+  { w:'burro',  c:'b' }, { w:'dinero', c:'d' },
+];
+let respuestasClasif = {};
+
+function crearChipPalabra(item) {
+  const div = document.createElement('div');
+  div.className = 'palabra-chip';
+  div.textContent = item.w;
+  div.dataset.palabra = item.w;
+  div.dataset.correcta = item.c;
+  div.setAttribute('draggable', 'true');
+  div.setAttribute('role', 'button');
+  div.setAttribute('tabindex', '0');
+  div.setAttribute('aria-label', item.w + ' — arrastra a la zona correcta');
+  // Drag
+  div.addEventListener('dragstart', e => {
+    e.dataTransfer.setData('text/plain', JSON.stringify({ w: item.w, c: item.c }));
+  });
+  // Toque: al hacer clic en móvil sin drag, escuchar primero y luego marcar zona
+  div.addEventListener('click', () => {
+    hablar(item.w, 0.8, 1.1);
+  });
+  div.addEventListener('dblclick', () => {
+    // Doble clic: asigna automáticamente (accesibilidad)
+    const zona = prompt('¿Esta palabra va con B o D? Escribe B o D:');
+    if (zona) moverPalabra(item.w, item.c, zona.toLowerCase().trim());
+  });
+  return div;
+}
+
+function inicializarClasificacion() {
+  respuestasClasif = {};
+  const origen = document.getElementById('palabras-origen');
+  origen.innerHTML = '';
+  document.getElementById('drop-b').innerHTML = '';
+  document.getElementById('drop-d').innerHTML = '';
+  document.getElementById('resultado-clasif').className = 'resultado-box';
+  document.getElementById('resultado-clasif').textContent = '';
+  // Mezclar array
+  const mezclado = [...datosPalabras].sort(() => Math.random() - 0.5);
+  mezclado.forEach(item => origen.appendChild(crearChipPalabra(item)));
+}
+
+function soltarPalabra(event, zona) {
+  event.preventDefault();
+  document.getElementById('zona-' + zona).classList.remove('highlight');
+  try {
+    const data = JSON.parse(event.dataTransfer.getData('text/plain'));
+    moverPalabra(data.w, data.c, zona);
+  } catch(e) {}
+}
+
+function moverPalabra(palabra, correcta, zonaElegida) {
+  // Marcar chip original como usada
+  const chips = document.querySelectorAll('.palabra-chip');
+  chips.forEach(c => { if (c.dataset.palabra === palabra) c.classList.add('usada'); });
+  // Crear chip en zona
+  const drop = document.getElementById('drop-' + zonaElegida);
+  const chip = document.createElement('div');
+  chip.className = 'chip-en-zona';
+  chip.textContent = palabra;
+  drop.appendChild(chip);
+  respuestasClasif[palabra] = { correcta, elegida: zonaElegida };
+}
+
+function verificarClasificacion() {
+  if (Object.keys(respuestasClasif).length === 0) {
+    mostrarResultado('resultado-clasif', '⚠️ Arrastra algunas palabras primero.', false);
+    return;
+  }
+  let aciertos = 0, total = Object.keys(respuestasClasif).length;
+  for (const [, v] of Object.entries(respuestasClasif)) {
+    if (v.correcta === v.elegida) aciertos++;
+  }
+  const pct = Math.round((aciertos / total) * 100);
+  if (aciertos === total) {
+    mostrarResultado('resultado-clasif', `🎉 ¡Perfecto! Clasificaste ${aciertos} de ${total} palabras correctamente. ¡Oído de detective!`, true);
+    hablar('¡Perfecto! Todas correctas. ¡Eres un detective increíble!');
+  } else {
+    mostrarResultado('resultado-clasif', `✅ Lograste ${aciertos} de ${total} (${pct}%). ¡Muy bien! Las palabras incorrectas tienen el color equivocado.`, false);
+    hablar(`Lograste ${aciertos} de ${total}. ¡Sigue intentando!`);
+  }
+}
+
+function reiniciarClasificacion() { inicializarClasificacion(); }
+
+function leerPalabrasOrigen() {
+  const chips = document.querySelectorAll('#palabras-origen .palabra-chip:not(.usada)');
+  let texto = 'Escucha las palabras: ';
+  chips.forEach(c => texto += c.textContent + ', ');
+  hablar(texto, 0.75, 1.1);
+}
+
+function mostrarResultado(id, msg, correcto) {
+  const el = document.getElementById(id);
+  el.textContent = msg;
+  el.className = 'resultado-box ' + (correcto ? 'resultado-correcto' : 'resultado-error');
+}
+
+/* ────────────────────────────────────────────────────────
+   PESTAÑA 2 — LECTURA GUIADA
+──────────────────────────────────────────────────────── */
+
+const textosEjemplo = [
+  'El perro Bodoque vive en una casa bonita. Cada día sale a dar un paseo por el barrio. Le gusta oler las flores y ver los pájaros. Bodoque es amigo de todos los niños.',
+  'Cuando llueve, las gotas caen despacio del cielo. El suelo se moja y los charcos brillan. Los niños saltan y se ríen. La lluvia limpia todo y hace crecer las plantas.',
+  'En la selva viven muchos animales. El león es el rey y ruge muy fuerte. Los monos saltan de árbol en árbol. Las serpientes se deslizan entre las hojas verdes.',
+  'En el jardín de la abuela hay flores de muchos colores. Las abejas vuelan de flor en flor buscando miel. El sol calienta las hojas y todo huele muy rico.',
+  '', // libre
+];
+
+function cargarTexto(idx, btn) {
+  document.querySelectorAll('.chip-texto').forEach(c => c.classList.remove('activo-chip'));
+  btn.classList.add('activo-chip');
+  if (idx === 4) {
+    document.getElementById('texto-leer').value = '';
+    document.getElementById('texto-leer').placeholder = 'Escribe aquí tu propio texto...';
+    document.getElementById('texto-leer').focus();
+  } else {
+    document.getElementById('texto-leer').value = textosEjemplo[idx];
+  }
+  limpiarResaltado();
+}
+
+let lecturaActiva = false;
+let palabrasLectura = [];
+let idxPalabraActual = 0;
+
+function iniciarLectura() {
+  const texto = document.getElementById('texto-leer').value.trim();
+  if (!texto) { hablar('Escribe o selecciona un texto primero.'); return; }
+  detenerLectura();
+  lecturaActiva = true;
+  document.getElementById('btn-leer').style.display    = 'none';
+  document.getElementById('btn-pausar').style.display  = '';
+  document.getElementById('btn-detener').style.display = '';
+  setEstadoVoz('leyendo', '🔊 Leyendo...');
+  // Resaltar palabras mientras lee
+  palabrasLectura = texto.split(/\s+/);
+  idxPalabraActual = 0;
+  mostrarTextoResaltado(palabrasLectura, -1);
+  const vel  = parseFloat(document.getElementById('velocidad-voz').value) || 0.85;
+  const tono = parseFloat(document.getElementById('tono-voz').value) || 1.1;
+  if (!window.speechSynthesis) { setEstadoVoz('detenido','Sin soporte de voz'); return; }
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(texto);
+  u.lang = 'es-ES'; u.rate = vel; u.pitch = tono;
+  // Resaltado por límites de palabras
+  u.onboundary = e => {
+    if (e.name === 'word') {
+      const charIdx = e.charIndex;
+      const prevChars = texto.slice(0, charIdx).split(/\s+/).length - 1;
+      mostrarTextoResaltado(palabrasLectura, prevChars);
+    }
+  };
+  u.onend = () => {
+    setEstadoVoz('detenido', '✅ Terminó la lectura');
+    mostrarTextoResaltado(palabrasLectura, -1);
+    document.getElementById('btn-leer').style.display    = '';
+    document.getElementById('btn-pausar').style.display  = 'none';
+    document.getElementById('btn-detener').style.display = 'none';
+    lecturaActiva = false;
+  };
+  window.speechSynthesis.speak(u);
+}
+
+function pausarLectura() {
+  if (window.speechSynthesis.speaking && !window.speechSynthesis.paused) {
+    window.speechSynthesis.pause();
+    setEstadoVoz('pausado', '⏸️ Pausado');
+    document.getElementById('btn-pausar').textContent = '▶️ Continuar';
+    document.getElementById('btn-pausar').onclick = continuarLectura;
+  }
+}
+
+function continuarLectura() {
+  window.speechSynthesis.resume();
+  setEstadoVoz('leyendo', '🔊 Leyendo...');
+  document.getElementById('btn-pausar').textContent = '⏸️ Pausar';
+  document.getElementById('btn-pausar').onclick = pausarLectura;
+}
+
+function detenerLectura() {
+  if (window.speechSynthesis) window.speechSynthesis.cancel();
+  lecturaActiva = false;
+  setEstadoVoz('detenido', 'Listo para leer');
+  document.getElementById('btn-leer').style.display    = '';
+  document.getElementById('btn-pausar').style.display  = 'none';
+  document.getElementById('btn-detener').style.display = 'none';
+  limpiarResaltado();
+}
+
+function setEstadoVoz(clase, texto) {
+  const el = document.getElementById('estado-voz');
+  el.className = 'estado-voz ' + clase;
+  document.getElementById('texto-estado').textContent = texto;
+}
+
+function mostrarTextoResaltado(palabras, idx) {
+  const div = document.getElementById('texto-resaltado');
+  div.style.display = 'block';
+  div.innerHTML = palabras.map((p, i) =>
+    i === idx ? `<span class="palabra-leyendo">${p}</span>` : p
+  ).join(' ');
+}
+
+function limpiarResaltado() {
+  document.getElementById('texto-resaltado').style.display = 'none';
+  document.getElementById('texto-resaltado').innerHTML = '';
+}
+
+function leerPalabrasueltas() {
+  const texto = document.getElementById('texto-leer').value.trim();
+  if (!texto) return;
+  const palabras = texto.split(/\s+/).filter(Boolean);
+  let i = 0;
+  function leerSiguiente() {
+    if (i >= palabras.length) return;
+    hablar(palabras[i], 0.7, 1.1, () => {
+      i++;
+      setTimeout(leerSiguiente, 300);
+    });
+    mostrarTextoResaltado(palabras, i);
+    i++;
+  }
+  leerSiguiente();
+}
+
+// Abecedario interactivo
+function crearAbecedario() {
+  const letras = 'abcdefghijklmnñopqrstuvwxyz'.split('');
+  const cont = document.getElementById('abecedario');
+  letras.forEach(l => {
+    const card = document.createElement('div');
+    card.className = 'letra-card';
+    card.innerHTML = `${l}<span class="mini-sub">toca</span>`;
+    card.setAttribute('role', 'button');
+    card.setAttribute('tabindex', '0');
+    card.setAttribute('aria-label', 'Letra ' + l);
+    card.onclick = () => {
+      hablar('La letra ' + l + '. ' + ejemploLetra(l), 0.75, 1.15);
+      card.classList.add('seleccionada');
+      setTimeout(() => card.classList.remove('seleccionada'), 1200);
+    };
+    card.onkeydown = e => { if (e.key === 'Enter') card.click(); };
+    cont.appendChild(card);
+  });
+}
+
+function ejemploLetra(l) {
+  const ejs = {
+    a:'como en árbol', b:'como en barco', c:'como en casa',
+    d:'como en dedo', e:'como en estrella', f:'como en foca',
+    g:'como en gato', h:'como en hoja', i:'como en iglú',
+    j:'como en jaula', k:'como en kilo', l:'como en luna',
+    m:'como en mesa', n:'como en nido', ñ:'como en niño',
+    o:'como en oso', p:'como en pato', q:'como en queso',
+    r:'como en rosa', s:'como en sol', t:'como en taza',
+    u:'como en uva', v:'como en vaca', w:'como en wifi',
+    x:'como en xilofón', y:'como en yema', z:'como en zapato',
+  };
+  return ejs[l] || '';
+}
+
+/* ────────────────────────────────────────────────────────
+   PESTAÑA 3 — ESCRITURA ASISTIDA
+──────────────────────────────────────────────────────── */
+
+// ── Completar letra ──
+const ejerciciosCompletar = [
+  { antes:'_arco',  letra:'b', pista:'Embarcación que navega en el mar' },
+  { antes:'_ado',   letra:'d', pista:'Objeto cúbico con puntos, para juegos' },
+  { antes:'_ato',   letra:'p', pista:'Ave de plumas blancas y pico plano' },
+  { antes:'_ueso',  letra:'q', pista:'Alimento hecho de leche, muy sabroso' },
+  { antes:'_ebé',   letra:'b', pista:'Niño muy pequeño, recién nacido' },
+  { antes:'_isco',  letra:'d', pista:'Objeto redondo para guardar música' },
+  { antes:'_luma',  letra:'p', pista:'Lo que usan los pájaros para volar' },
+  { antes:'_urro',  letra:'b', pista:'Animal parecido al caballo pero más pequeño' },
+  { antes:'_inero', letra:'d', pista:'Monedas y billetes para comprar cosas' },
+  { antes:'_arril', letra:'b', pista:'Recipiente grande y redondo de madera' },
+];
+let ejercActual = null;
+
+function nuevoEjercicioCompletar() {
+  const ej = ejerciciosCompletar[Math.floor(Math.random() * ejerciciosCompletar.length)];
+  ejercActual = ej;
+  const div = document.getElementById('display-completar');
+  div.innerHTML = '';
+  const inp = document.createElement('input');
+  inp.type = 'text';
+  inp.maxLength = 1;
+  inp.className = 'input-hueco';
+  inp.id = 'inp-letra';
+  inp.setAttribute('aria-label', 'Escribe la letra que falta');
+  inp.oninput = () => { inp.className = 'input-hueco'; };
+  div.appendChild(inp);
+  div.appendChild(document.createTextNode(ej.antes.slice(1)));
+  const retro = document.getElementById('retro-completar');
+  retro.className = 'retro-box';
+  retro.textContent = '';
+  inp.focus();
+}
+
+function escucharEjercicioActual() {
+  if (!ejercActual) return;
+  hablar('Pista: ' + ejercActual.pista + '. La palabra completa es: ' + ejercActual.letra + ejercActual.antes.slice(1), 0.8, 1.1);
+}
+
+function verificarCompletado() {
+  if (!ejercActual) return;
+  const inp = document.getElementById('inp-letra');
+  if (!inp) return;
+  const val = inp.value.toLowerCase().trim();
+  const retro = document.getElementById('retro-completar');
+  if (val === ejercActual.letra) {
+    inp.className = 'input-hueco correcto';
+    retro.textContent = '🎉 ¡Correcto! La letra es "' + ejercActual.letra + '". La palabra es: ' + ejercActual.letra + ejercActual.antes.slice(1);
+    retro.className = 'retro-box retro-bien';
+    hablar('¡Muy bien! La respuesta correcta es la letra ' + ejercActual.letra);
+  } else if (val === '') {
+    retro.textContent = '💡 Escribe una letra en el recuadro.';
+    retro.className = 'retro-box retro-pista';
+  } else {
+    inp.className = 'input-hueco incorrecto';
+    retro.textContent = '🔍 Casi... escucha la pista otra vez. ¿Tiene barriga o rabito la letra correcta?';
+    retro.className = 'retro-box retro-pista';
+    hablar('Intenta otra vez. Escucha bien la pista.');
+  }
+}
+
+function mostrarPistaCompletado() {
+  if (!ejercActual) return;
+  hablar(ejercActual.pista, 0.8, 1.1);
+  const retro = document.getElementById('retro-completar');
+  retro.textContent = '💡 Pista: ' + ejercActual.pista;
+  retro.className = 'retro-box retro-pista';
+}
+
+// ── Ordenar sílabas ──
+const palabrasOrdenar = [
+  { palabra:'caballo', silabas:['ca','ba','llo'] },
+  { palabra:'pelota',  silabas:['pe','lo','ta'] },
+  { palabra:'mariposa',silabas:['ma','ri','po','sa'] },
+  { palabra:'zapato',  silabas:['za','pa','to'] },
+  { palabra:'familia', silabas:['fa','mi','lia'] },
+  { palabra:'camino',  silabas:['ca','mi','no'] },
+  { palabra:'bonito',  silabas:['bo','ni','to'] },
+  { palabra:'paloma',  silabas:['pa','lo','ma'] },
+];
+let ordenActual = null;
+let ordenRespuesta = [];
+
+function nuevoEjercicioOrdenar() {
+  const p = palabrasOrdenar[Math.floor(Math.random() * palabrasOrdenar.length)];
+  ordenActual = p;
+  ordenRespuesta = [];
+  // Mezclar sílabas
+  const mezcladas = [...p.silabas].sort(() => Math.random() - 0.5);
+  const cont = document.getElementById('silabas-mezcla');
+  cont.innerHTML = '';
+  mezcladas.forEach(s => {
+    const chip = document.createElement('div');
+    chip.className = 'palabra-chip';
+    chip.textContent = s;
+    chip.dataset.sil = s;
+    chip.onclick = () => agregarSilaba(chip, s);
+    cont.appendChild(chip);
+  });
+  document.getElementById('silabas-respuesta').innerHTML =
+    '<span style="color:var(--texto-suave);font-size:18px;font-weight:normal;" id="placeholder-orden">Toca las sílabas de arriba...</span>';
+  document.getElementById('retro-ordenar').className = 'retro-box';
+  document.getElementById('retro-ordenar').textContent = '';
+}
+
+function agregarSilaba(chip, s) {
+  chip.classList.add('usada');
+  ordenRespuesta.push(s);
+  const resp = document.getElementById('silabas-respuesta');
+  const ph = document.getElementById('placeholder-orden');
+  if (ph) ph.remove();
+  const span = document.createElement('span');
+  span.style.cssText = 'font-size:22px;font-weight:bold;color:var(--acento-primary);margin-right:4px;cursor:pointer;';
+  span.textContent = s;
+  span.title = 'Clic para quitar';
+  span.onclick = () => {
+    ordenRespuesta = ordenRespuesta.filter((_, i) => i !== ordenRespuesta.lastIndexOf(s));
+    span.remove();
+    chip.classList.remove('usada');
+    if (resp.children.length === 0)
+      resp.innerHTML = '<span style="color:var(--texto-suave);font-size:18px;font-weight:normal;" id="placeholder-orden">Toca las sílabas de arriba...</span>';
+  };
+  resp.appendChild(span);
+  hablar(s, 0.8, 1.2);
+}
+
+function verificarOrden() {
+  if (!ordenActual || ordenRespuesta.length === 0) return;
+  const intento = ordenRespuesta.join('');
+  const retro = document.getElementById('retro-ordenar');
+  if (intento === ordenActual.palabra) {
+    retro.textContent = '🎉 ¡Excelente! La palabra es: ' + ordenActual.palabra + '. ¡Eres un detective de sílabas!';
+    retro.className = 'retro-box retro-bien';
+    hablar('¡Muy bien! La palabra es ' + ordenActual.palabra);
+  } else {
+    retro.textContent = '🔍 Casi... escucha la palabra y vuelve a ordenar. ¡Tú puedes!';
+    retro.className = 'retro-box retro-pista';
+    hablar('Inténtalo otra vez. Escucha la palabra y ordena las sílabas.');
+  }
+}
+
+function escucharPalabraOrden() {
+  if (!ordenActual) return;
+  hablar('La palabra es: ' + ordenActual.palabra + '. Sus sílabas son: ' +
+         ordenActual.silabas.join(', '), 0.75, 1.1);
+}
+
+function limpiarOrden() {
+  if (!ordenActual) return;
+  ordenRespuesta = [];
+  document.getElementById('silabas-respuesta').innerHTML =
+    '<span style="color:var(--texto-suave);font-size:18px;font-weight:normal;" id="placeholder-orden">Toca las sílabas de arriba...</span>';
+  document.querySelectorAll('#silabas-mezcla .palabra-chip').forEach(c => c.classList.remove('usada'));
+  document.getElementById('retro-ordenar').className = 'retro-box';
+}
+
+// ── Escritura libre ──
+const ideas = [
+  '🐶 Mi mascota favorita',
+  '🌈 Un día lluvioso',
+  '🍕 Mi comida preferida',
+  '🚀 Un viaje al espacio',
+  '🌳 El árbol del parque',
+  '🎂 Mi cumpleaños',
+  '🐟 El pez mágico',
+  '🏠 Mi casa',
+];
+
+function crearIdeas() {
+  const cont = document.getElementById('ideas-escritura');
+  ideas.forEach(idea => {
+    const chip = document.createElement('div');
+    chip.className = 'palabra-chip';
+    chip.style.fontSize = '16px';
+    chip.textContent = idea;
+    chip.onclick = () => {
+      document.getElementById('texto-libre').value += (document.getElementById('texto-libre').value ? '\n' : '') + idea.slice(2) + ': ';
+      document.getElementById('texto-libre').focus();
+      actualizarContador();
+    };
+    cont.appendChild(chip);
+  });
+}
+
+function actualizarContador() {
+  const txt = document.getElementById('texto-libre').value.trim();
+  const palabras = txt ? txt.split(/\s+/).length : 0;
+  document.getElementById('cont-palabras').textContent = palabras;
+}
+
+function leerTextoEscrito() {
+  const txt = document.getElementById('texto-libre').value.trim();
+  if (!txt) { hablar('Escribe algo primero.'); return; }
+  hablar(txt, 0.85, 1.1);
+}
+
+function limpiarEscrituraLibre() {
+  document.getElementById('texto-libre').value = '';
+  actualizarContador();
+}
+
+function cambiarTipo(tipo, btn) {
+  document.querySelectorAll('.tipo-btn').forEach(b => b.classList.remove('tipo-activo'));
+  btn.classList.add('tipo-activo');
+  document.getElementById('ej-completar').style.display = tipo === 'completar' ? '' : 'none';
+  document.getElementById('ej-ordenar').style.display   = tipo === 'ordenar'   ? '' : 'none';
+  document.getElementById('ej-libre').style.display     = tipo === 'libre'     ? '' : 'none';
+}
+
+/* ────────────────────────────────────────────────────────
+   PESTAÑA 4 — SEGUIMIENTO Y CIERRE
+──────────────────────────────────────────────────────── */
+
+const estadoEval = {
+  sentimiento: 0,
+  confianza: {},
+  logros: {},
+};
+
+// Selección de emoji
+function seleccionarEmoji(btn, grupo, val) {
+  const cont = btn.closest('.emoji-escala') || btn.closest('[id^="conf-"]');
+  const btns = cont ? cont.querySelectorAll('.emoji-btn') : [];
+  btns.forEach(b => b.classList.remove('elegido'));
+  btn.classList.add('elegido');
+  if (grupo === 'sent') estadoEval.sentimiento = val;
+  else estadoEval.confianza[grupo] = val;
+  hablar(['', 'Entendido. Fue muy difícil.', 'Algo difícil, pero seguiste.', 'Más o menos. ¡Eso está bien!', '¡Muy bien! Te fue bastante bien.', '¡Genial! ¡Eres un detective increíble!'][val] || '', 0.9, 1.1);
+}
+
+// Crear filas de confianza por actividad
+const actividadesEval = [
+  { id:'conf-fono', label:'🎵 Identificar letras b, d, p, q' },
+  { id:'conf-lect', label:'🔊 Leer con ayuda del audio' },
+  { id:'conf-escr', label:'✏️ Completar y escribir palabras' },
+];
+
+function crearConfianza() {
+  const cont = document.getElementById('confianza-actividades');
+  actividadesEval.forEach(act => {
+    const div = document.createElement('div');
+    div.style.marginBottom = '16px';
+    div.innerHTML = `
+      <p style="font-weight:bold;font-size:17px;margin-bottom:8px;">${act.label}</p>
+      <div class="emoji-escala" id="${act.id}" role="group" aria-label="${act.label}">
+        ${[['😓','No pude'],['🤔','Con ayuda'],['😊','Casi solo'],['🤩','¡Solo yo!']].map(([e,l],i)=>`
+          <button class="emoji-btn" onclick="seleccionarEmoji(this,'${act.id}',${i+1})"
+                  aria-label="${l}" style="padding:10px 12px;">
+            <span class="emoji-grande" style="font-size:34px;">${e}</span>
+            <span class="emoji-label" style="font-size:13px;">${l}</span>
+          </button>`).join('')}
+      </div>`;
+    cont.appendChild(div);
+  });
+}
+
+// Tabla de logros del auxiliar
+const logrosObservados = [
+  { label:'Distingue b/d visualmente' },
+  { label:'Distingue b/d auditivamente' },
+  { label:'Lee sílabas con fluidez' },
+  { label:'Completa palabras con apoyo' },
+  { label:'Escribe sin resistencia visible' },
+  { label:'Usó el audio de forma autónoma' },
+];
+
+function crearTablaLogros() {
+  const tbody = document.getElementById('tbody-logros');
+  logrosObservados.forEach((l, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${l.label}</td>
+      <td>
+        <select id="logro-${i}" onchange="estadoEval.logros[${i}]=this.value"
+                style="font-family:var(--fuente);font-size:16px;padding:6px 8px;border:1.5px solid var(--borde);border-radius:8px;background:var(--fondo-tarjeta);color:var(--texto-oscuro);">
+          <option value="">— Elige —</option>
+          <option value="1">⚪ Aún no</option>
+          <option value="2">🟡 Con apoyo</option>
+          <option value="3">🟢 Solo/a</option>
+        </select>
+      </td>
+      <td>
+        <div class="barra-progreso-wrap" style="width:120px;">
+          <div class="barra-progreso-fill" id="barra-${i}" style="width:0%"></div>
+        </div>
+      </td>`;
+    // Actualizar barra al cambiar select
+    tr.querySelector('select').addEventListener('change', function() {
+      const pct = {'':'0%','1':'20%','2':'60%','3':'100%'}[this.value] || '0%';
+      document.getElementById('barra-'+i).style.width = pct;
+    });
+    tbody.appendChild(tr);
+  });
+}
+
+function generarResumen() {
+  const resumen = document.getElementById('resumen-final');
+  const titulo  = document.getElementById('resumen-titulo');
+  const texto   = document.getElementById('resumen-texto');
+  const det     = document.getElementById('resumen-detalles');
+  const sent    = estadoEval.sentimiento;
+
+  const mensajes = [
+    '', // 0
+    'Hoy fue difícil, ¡pero llegaste hasta el final! Eso toma mucha valentía. 💪',
+    'Algunos momentos fueron complicados, ¡pero no te rendiste! Cada intento cuenta. 🌟',
+    'Hoy fue un día bueno. Tu cerebro detective aprendió cosas nuevas. ✨',
+    '¡Muy buen trabajo hoy! Tus habilidades de detective están creciendo. 🚀',
+    '¡Sesión increíble! Eres un verdadero detective de sonidos. 🏆',
+  ];
+
+  titulo.textContent = sent >= 4 ? '¡Sesión increíble!' : sent >= 3 ? '¡Buen trabajo hoy!' : '¡Lo lograste!';
+  texto.textContent  = mensajes[sent] || mensajes[3];
+
+  // Contar logros marcados
+  let logrosMarcados = 0, totalLogros = logrosObservados.length;
+  logrosObservados.forEach((_, i) => {
+    const v = document.getElementById('logro-'+i)?.value;
+    if (v === '3') logrosMarcados++;
+  });
+
+  det.innerHTML = `
+    <p style="font-size:16px;color:#1A5228;margin-bottom:6px;">
+      <strong>Logros autónomos:</strong> ${logrosMarcados} de ${totalLogros} habilidades ✅
+    </p>
+    <p style="font-size:15px;color:#2A6040;">
+      Próxima sesión: reforzar las habilidades marcadas como "Con apoyo" o "Aún no".
+    </p>`;
+
+  resumen.classList.add('visible');
+  resumen.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  hablar(titulo.textContent + '. ' + texto.textContent, 0.85, 1.1);
+}
+
+/* ────────────────────────────────────────────────────────
+   INICIALIZACIÓN
+──────────────────────────────────────────────────────── */
+document.addEventListener('DOMContentLoaded', () => {
+  // Pestaña 1
+  inicializarClasificacion();
+  // Pestaña 2
+  crearAbecedario();
+  // Pestaña 3
+  nuevoEjercicioCompletar();
+  nuevoEjercicioOrdenar();
+  crearIdeas();
+  // Pestaña 4
+  crearConfianza();
+  crearTablaLogros();
+});
+</script>
+
+<!-- ═══════════════════════════════════════════════════════
+     CHATBOT JOTFORM
+════════════════════════════════════════════════════════ -->
+<script src='https://cdn.jotfor.ms/agent/embedjs/019ed794bd157cfdbb5fe694882bdd729db9/embed.js'></script>
+
+</body>
+</html>
